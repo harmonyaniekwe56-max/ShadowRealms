@@ -1,10 +1,11 @@
 
 import * as THREE from "three";
-import { FighterManager } from "./fighters.js";
-import { CombatSystem } from "./combat.js";
-import { Controls } from "./controls.js";
-import { AnimationManager } from "./animations.js";
-import { HUDManager } from "./hud.js";
+import * as THREE from "three";
+import { FighterManager } from "./js/fighters.js";
+import { CombatSystem } from "./js/combat.js";
+import { Controls } from "./js/controls.js";
+import { AnimationManager } from "./js/animations.js";
+import { HUDManager } from "./js/hud.js";
 
 // =====================================
 // SHADOWREALMS - CONNECTED GAME SYSTEM
