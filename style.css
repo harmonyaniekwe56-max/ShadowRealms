@@ -1,0 +1,284 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #05060b;
+  color: #fff;
+  font-family: 'Rajdhani', sans-serif;
+  overflow-x: hidden;
+}
+
+#game {
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 45%, #25243b 0%, #10111c 40%, #05060b 85%);
+}
+
+#arena {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(transparent 55%, #05060b 100%),
+    radial-gradient(ellipse at center, #343047 0%, #11121e 65%, #05060b 100%);
+  opacity: .8;
+}
+
+.top-bar {
+  position: relative;
+  z-index: 2;
+  padding: 28px 5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #ffffff20;
+}
+
+.logo {
+  font-family: 'Cinzel', serif;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 4px;
+}
+
+.logo span {
+  color: #a5d9ff;
+}
+
+.subtitle {
+  color: #9995a8;
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+
+.menu {
+  position: relative;
+  z-index: 2;
+  width: min(90%, 650px);
+  margin: 8vh auto 0;
+  text-align: center;
+}
+
+.eyebrow {
+  color: #9bdcff;
+  letter-spacing: 6px;
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+h1 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(45px, 9vw, 92px);
+  line-height: 1.1;
+  letter-spacing: 5px;
+}
+
+h1 span {
+  color: #9bdcff;
+  text-shadow: 0 0 30px #399cdb80;
+}
+
+.intro {
+  margin: 22px 0 35px;
+  color: #b9b8c8;
+  letter-spacing: 2px;
+  font-size: 18px;
+}
+
+.mode-list {
+  display: grid;
+  gap: 13px;
+  width: min(100%, 360px);
+  margin: auto;
+}
+
+button {
+  font-family: 'Cinzel', serif;
+  cursor: pointer;
+  transition: .25s;
+}
+
+.mode-list button,
+.start {
+  padding: 16px;
+  background: linear-gradient(90deg, #17243b, #263c58);
+  border: 1px solid #78bde9;
+  color: white;
+  font-size: 15px;
+  letter-spacing: 3px;
+}
+
+.mode-list button:hover,
+.start:hover {
+  background: #8bcfff;
+  color: #080b13;
+  box-shadow: 0 0 25px #54b8ff80;
+  transform: scale(1.04);
+}
+
+.footer {
+  margin-top: 45px;
+  color: #696979;
+  letter-spacing: 4px;
+  font-size: 10px;
+}
+
+.selection {
+  position: relative;
+  z-index: 3;
+  width: min(90%, 650px);
+  margin: 9vh auto;
+  text-align: center;
+}
+
+h2 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(25px, 5vw, 42px);
+  margin-bottom: 30px;
+}
+
+.fighter-panel {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+  margin-bottom: 25px;
+}
+
+.fighter-panel label {
+  color: #9bdcff;
+  letter-spacing: 3px;
+  margin-top: 12px;
+}
+
+.fighter-panel select {
+  padding: 15px;
+  background: #171b29;
+  color: white;
+  border: 1px solid #627e9d;
+  font: inherit;
+  font-size: 17px;
+}
+
+.start {
+  width: 100%;
+}
+
+.back,
+#exit-fight {
+  background: transparent;
+  border: 1px solid #8196ad;
+  color: white;
+  padding: 10px 20px;
+  margin-bottom: 30px;
+}
+
+.fight-screen {
+  position: relative;
+  z-index: 3;
+  padding: 35px 5%;
+}
+
+.health-area {
+  display: flex;
+  justify-content: space-between;
+  gap: 30px;
+}
+
+.health-player {
+  width: 45%;
+  font-family: 'Cinzel', serif;
+  letter-spacing: 2px;
+}
+
+.health-track {
+  height: 17px;
+  background: #3a1820;
+  border: 1px solid #ffffff60;
+  margin-top: 10px;
+}
+
+.health-track div {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #168d52, #7bdb75);
+  transition: width .3s;
+}
+
+#dialogue {
+  display: none;
+  max-width: 650px;
+  margin: 18vh auto 0;
+  padding: 25px;
+  background: #101522ee;
+  border: 1px solid #8bcfff;
+  text-align: center;
+}
+
+#speaker {
+  color: #9bdcff;
+  font-family: 'Cinzel', serif;
+}
+
+#dialogue-text {
+  font-size: 21px;
+  margin: 18px 0;
+}
+
+#dialogue-next {
+  padding: 10px 25px;
+  color: white;
+  background: #243c58;
+  border: 1px solid #9bdcff;
+}
+
+#fight-message {
+  display: none;
+  text-align: center;
+  font-family: 'Cinzel', serif;
+  font-size: clamp(45px, 10vw, 90px);
+  color: #fff;
+  text-shadow: 0 0 30px #55baff;
+  margin-top: 20vh;
+}
+
+#controls-info {
+  text-align: center;
+  margin: 30px;
+  color: #b8c8db;
+  white-space: pre-line;
+}
+
+#exit-fight {
+  display: block;
+  margin: 20px auto;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (max-width: 600px) {
+  .top-bar {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .subtitle {
+    font-size: 9px;
+  }
+
+  .menu {
+    margin-top: 10vh;
+  }
+
+  .health-area {
+    gap: 10px;
+  }
+}
