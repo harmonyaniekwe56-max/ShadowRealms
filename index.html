@@ -1,0 +1,86 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080910">
+  <title>SHADOWREALMS</title>
+  <link rel="stylesheet" href="style.css">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+
+<body>
+  <main id="game">
+    <div id="arena"></div>
+
+    <header class="top-bar">
+      <div class="logo">SHADOW<span>REALMS</span></div>
+      <div class="subtitle">THE WAR OF THE SEVEN REALMS</div>
+    </header>
+
+    <section id="main-menu" class="menu">
+      <p class="eyebrow">ENTER THE BATTLE</p>
+      <h1>CHOOSE YOUR<br><span>DESTINY</span></h1>
+      <p class="intro">Sixteen fighters. Seven realms. One fate.</p>
+
+      <div class="mode-list">
+        <button data-mode="story">STORY MODE</button>
+        <button data-mode="versus">VERSUS</button>
+        <button data-mode="arcade">ARCADE</button>
+        <button data-mode="practice">PRACTICE</button>
+      </div>
+
+      <p class="footer">A SHADOWREALMS ORIGINAL GAME</p>
+    </section>
+
+    <section id="selection" class="selection hidden">
+      <button id="back-button" class="back">← BACK</button>
+      <p class="eyebrow" id="mode-label">FIGHTER SELECTION</p>
+      <h2>CHOOSE YOUR FIGHTER</h2>
+
+      <div class="fighter-panel">
+        <label for="fighter-one">PLAYER ONE</label>
+        <select id="fighter-one"></select>
+
+        <label for="fighter-two">PLAYER TWO / OPPONENT</label>
+        <select id="fighter-two"></select>
+      </div>
+
+      <button id="start-button" class="start">CONTINUE</button>
+    </section>
+
+    <section id="fight-screen" class="fight-screen hidden">
+      <div class="health-area">
+        <div class="health-player">
+          <span id="name-one">PLAYER ONE</span>
+          <div class="health-track"><div id="health-one"></div></div>
+        </div>
+        <div class="health-player">
+          <span id="name-two">PLAYER TWO</span>
+          <div class="health-track"><div id="health-two"></div></div>
+        </div>
+      </div>
+
+      <div id="dialogue">
+        <strong id="speaker"></strong>
+        <p id="dialogue-text"></p>
+        <button id="dialogue-next">CONTINUE</button>
+      </div>
+
+      <div id="fight-message">FIGHT!</div>
+      <div id="controls-info"></div>
+      <button id="exit-fight">EXIT MATCH</button>
+    </section>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
