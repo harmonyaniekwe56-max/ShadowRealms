@@ -1,8 +1,13 @@
 
 import * as THREE from "three";
+import { FighterManager } from "./fighters.js";
+import { CombatSystem } from "./combat.js";
+import { Controls } from "./controls.js";
+import { AnimationManager } from "./animations.js";
+import { HUDManager } from "./hud.js";
 
 // =====================================
-// SHADOWREALMS - MAIN GAME SYSTEM
+// SHADOWREALMS - CONNECTED GAME SYSTEM
 // =====================================
 
 const arena = document.getElementById("arena");
@@ -19,34 +24,40 @@ const speaker = document.getElementById("speaker");
 const dialogueNext = document.getElementById("dialogue-next");
 const fightMessage = document.getElementById("fight-message");
 
+const combat = new CombatSystem();
+const animationManager = new AnimationManager();
+
+let scene;
+let camera;
+let renderer;
+let fighterManager;
+let hud;
+let controls;
+
 let currentMode = "Story";
+let firstModel = null;
+let secondModel = null;
+
 let dialogueLines = [];
 let dialogueIndex = 0;
+let battleStarted = false;
+let endShown = false;
 
-// =====================================
-// CHARACTER ROSTER
-// =====================================
-
-const fighters = [
-  "Syria",
-  "Alu",
-  "Dravien",
-  "Sakara",
-  "Kade",
-  "Ava",
-  "Telarus",
-  "Buggy",
-  "Dragonus",
-  "Dragona",
-  "Bimus",
-  "Sujunak",
-  "Sapient",
-  "Aquafin",
-  "Aquafina",
-  "Lucas"
+const roster = [
+  "Syria", "Alu", "Dravien", "Sakara",
+  "Kade", "Ava", "Telarus", "Buggy",
+  "Dragonus", "Dragona", "Bimus", "Sujunak",
+  "Sapient", "Aquafin", "Aquafina", "Lucas"
 ];
 
-fighters.forEach(name => {
+// =====================================
+// CHARACTER SELECTION
+// =====================================
+
+fighterOne.innerHTML = "";
+fighterTwo.innerHTML = "";
+
+roster.forEach(name => {
   fighterOne.add(new Option(name, name));
   fighterTwo.add(new Option(name, name));
 });
@@ -55,20 +66,10 @@ fighterOne.value = "Syria";
 fighterTwo.value = "Dravien";
 
 // =====================================
-// 3D ARENA SETUP
+// 3D ARENA
 // =====================================
 
-let scene;
-let camera;
-let renderer;
-let crystalObjects = [];
-
 function createArena() {
-  if (!arena) {
-    console.error("Arena element was not found.");
-    return;
-  }
-
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x080610);
   scene.fog = new THREE.Fog(0x080610, 18, 65);
@@ -91,20 +92,15 @@ function createArena() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   renderer.domElement.style.position = "absolute";
   renderer.domElement.style.inset = "0";
-  renderer.domElement.style.width = "100%";
-  renderer.domElement.style.height = "100%";
   renderer.domElement.style.zIndex = "0";
   renderer.domElement.style.pointerEvents = "none";
 
   arena.appendChild(renderer.domElement);
 
-  // Lighting
-  const ambient = new THREE.AmbientLight(0x9c8bbd, 1.5);
-  scene.add(ambient);
+  scene.add(new THREE.AmbientLight(0x9c8bbd, 1.5));
 
   const moonLight = new THREE.DirectionalLight(0x9bbcff, 3);
   moonLight.position.set(-8, 14, 8);
@@ -119,33 +115,25 @@ function createArena() {
   blueLight.position.set(-5, 5, -4);
   scene.add(blueLight);
 
-  // Arena floor
-  const floorGeometry = new THREE.CylinderGeometry(
-    12, 12, 1, 12
+  const floor = new THREE.Mesh(
+    new THREE.CylinderGeometry(12, 12, 1, 12),
+    new THREE.MeshStandardMaterial({
+      color: 0x171323,
+      roughness: 0.65,
+      metalness: 0.65
+    })
   );
 
-  const floorMaterial = new THREE.MeshStandardMaterial({
-    color: 0x171323,
-    roughness: 0.65,
-    metalness: 0.65
-  });
-
-  const floor = new THREE.Mesh(floorGeometry, floorMaterial);
   floor.position.y = -0.5;
   floor.receiveShadow = true;
   scene.add(floor);
 
-  // Circular arena markings
-  const ringMaterial = new THREE.MeshBasicMaterial({
-    color: 0x583b9b,
-    transparent: true,
-    opacity: 0.8
-  });
-
-  for (let radius of [4, 7, 10]) {
+  for (const radius of [4, 7, 10]) {
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(radius, 0.045, 8, 100),
-      ringMaterial
+      new THREE.MeshBasicMaterial({
+        color: 0x583b9b
+      })
     );
 
     ring.rotation.x = Math.PI / 2;
@@ -153,7 +141,6 @@ function createArena() {
     scene.add(ring);
   }
 
-  // Ancient pillars
   const pillarMaterial = new THREE.MeshStandardMaterial({
     color: 0x292438,
     roughness: 0.7,
@@ -174,38 +161,9 @@ function createArena() {
       Math.sin(angle) * 10
     );
 
-    pillar.castShadow = true;
     scene.add(pillar);
   }
 
-  // Floating crystals
-  const crystalMaterial = new THREE.MeshStandardMaterial({
-    color: 0x8c6cff,
-    emissive: 0x351b8c,
-    emissiveIntensity: 1.8,
-    metalness: 0.5,
-    roughness: 0.25
-  });
-
-  for (let i = 0; i < 14; i++) {
-    const crystal = new THREE.Mesh(
-      new THREE.OctahedronGeometry(
-        0.25 + Math.random() * 0.4
-      ),
-      crystalMaterial
-    );
-
-    crystal.position.set(
-      (Math.random() - 0.5) * 23,
-      2 + Math.random() * 7,
-      (Math.random() - 0.5) * 23
-    );
-
-    scene.add(crystal);
-    crystalObjects.push(crystal);
-  }
-
-  // Dark portal in the background
   const portal = new THREE.Mesh(
     new THREE.TorusGeometry(3, 0.16, 16, 100),
     new THREE.MeshStandardMaterial({
@@ -218,30 +176,29 @@ function createArena() {
   portal.position.set(0, 4, -12);
   scene.add(portal);
 
-  animateArena();
+  fighterManager = new FighterManager(scene);
 }
 
 // =====================================
-// ANIMATION
+// ARENA ANIMATION
 // =====================================
 
-function animateArena() {
+let lastFrame = 0;
+
+function animateArena(timestamp = 0) {
   requestAnimationFrame(animateArena);
 
-  if (!renderer || !scene || !camera) return;
+  const delta = lastFrame
+    ? Math.min((timestamp - lastFrame) / 1000, 0.05)
+    : 0;
 
-  const time = performance.now() * 0.001;
+  lastFrame = timestamp;
 
-  crystalObjects.forEach((crystal, index) => {
-    crystal.rotation.x += 0.003;
-    crystal.rotation.y += 0.006;
-    crystal.position.y += Math.sin(time + index) * 0.002;
-  });
+  animationManager.update(delta);
 
-  camera.position.x = Math.sin(time * 0.12) * 0.35;
-  camera.lookAt(0, 2, 0);
-
-  renderer.render(scene, camera);
+  if (renderer && scene && camera) {
+    renderer.render(scene, camera);
+  }
 }
 
 // =====================================
@@ -262,10 +219,9 @@ function selectMode(mode) {
   showScreen(selection);
 }
 
-// Connect the menu buttons
 document.querySelectorAll("#main-menu button").forEach(button => {
   button.addEventListener("click", () => {
-    const text = button.textContent.trim().toLowerCase();
+    const mode = button.textContent.trim().toLowerCase();
 
     const modes = {
       story: "Story",
@@ -274,38 +230,36 @@ document.querySelectorAll("#main-menu button").forEach(button => {
       practice: "Practice"
     };
 
-    if (modes[text]) {
-      selectMode(modes[text]);
-    }
+    if (modes[mode]) selectMode(modes[mode]);
   });
 });
 
 // =====================================
-// PRE-FIGHT DIALOGUE
+// CHARACTER DIALOGUE
 // =====================================
 
-function createDialogue(first, second, mode) {
-  const introductions = {
-    Syria: `${first}: The cold has already chosen its side.`,
-    Alu: `${first}: I have faced stronger enemies than you.`,
-    Dravien: `${first}: Kneel before the power of darkness.`,
-    Sakara: `${first}: My strength comes from more than magic.`,
-    Kade: `${first}: You should have stayed away.`,
-    Ava: `${first}: Let's see what you can really do.`,
-    Telarus: `${first}: The underworld welcomes another challenger.`,
-    Buggy: `${first}: This is going to be fun!`,
-    Dragonus: `${first}: The dragon blood will prevail.`,
-    Dragona: `${first}: I will not surrender.`,
-    Bimus: `${first}: Two heads. Twice the trouble.`,
-    Sujunak: `${first}: All realms will fall before me.`,
-    Sapient: `${first}: You cannot escape destiny.`,
-    Aquafin: `${first}: The tides are turning.`,
-    Aquafina: `${first}: Water always finds a way.`,
-    Lucas: `${first}: You have entered my territory.`
-  };
+const introductions = {
+  Syria: "The cold has already chosen its side.",
+  Alu: "I have faced stronger enemies than you.",
+  Dravien: "Kneel before the power of darkness.",
+  Sakara: "My strength comes from more than magic.",
+  Kade: "You should have stayed away.",
+  Ava: "Let's see what you can really do.",
+  Telarus: "The underworld welcomes another challenger.",
+  Buggy: "This is going to be fun!",
+  Dragonus: "The dragon blood will prevail.",
+  Dragona: "I will not surrender.",
+  Bimus: "Two heads. Twice the trouble.",
+  Sujunak: "All realms will fall before me.",
+  Sapient: "You cannot escape destiny.",
+  Aquafin: "The tides are turning.",
+  Aquafina: "Water always finds a way.",
+  Lucas: "You have entered my territory."
+};
 
+function createDialogue(first, second, mode) {
   const lines = [
-    introductions[first] || `${first}: Face me!`,
+    `${first}: ${introductions[first]}`,
     `${second}: You speak as though victory is guaranteed.`,
     `${first}: Then let the battle decide.`,
     `${second}: So be it.`
@@ -336,24 +290,49 @@ function createDialogue(first, second, mode) {
 }
 
 function displayDialogue() {
-  if (dialogueIndex < dialogueLines.length) {
-    const line = dialogueLines[dialogueIndex];
+  if (dialogueIndex >= dialogueLines.length) return;
 
-    const separator = line.indexOf(":");
-    speaker.textContent = line.substring(0, separator);
-    dialogueText.textContent = line.substring(separator + 1).trim();
+  const line = dialogueLines[dialogueIndex];
+  const separator = line.indexOf(":");
 
-    dialogueIndex++;
-  } else {
-    speaker.textContent = "SHADOWREALMS";
-    dialogueText.textContent = "THE BATTLE BEGINS!";
-    fightMessage.textContent = "FIGHT!";
-    dialogueNext.textContent = "Continue";
-  }
+  speaker.textContent = line.substring(0, separator);
+  dialogueText.textContent = line.substring(separator + 1).trim();
+
+  dialogueIndex++;
+
+  dialogueNext.textContent =
+    dialogueIndex >= dialogueLines.length
+      ? "Begin Fight"
+      : "Next";
 }
 
 // =====================================
-// START MATCH
+// PREPARE THE FIGHTERS
+// =====================================
+
+function prepareFighters(first, second) {
+  fighterManager.clearFighters();
+  animationManager.clear();
+
+  const models = fighterManager.loadMatch(first, second);
+
+  firstModel = models.first;
+  secondModel = models.second;
+
+  animationManager.register(firstModel);
+  animationManager.register(secondModel);
+
+  combat.start(currentMode);
+
+  combat.players.one.x = -4;
+  combat.players.two.x = 4;
+
+  hud = new HUDManager(combat);
+  hud.update();
+}
+
+// =====================================
+// START A MATCH
 // =====================================
 
 document.getElementById("start-button").addEventListener("click", () => {
@@ -365,8 +344,17 @@ document.getElementById("start-button").addEventListener("click", () => {
     return;
   }
 
+  if (controls) {
+    controls.destroy();
+    controls = null;
+  }
+
+  prepareFighters(first, second);
+
   dialogueLines = createDialogue(first, second, currentMode);
   dialogueIndex = 0;
+  battleStarted = false;
+  endShown = false;
 
   document.getElementById("name-one").textContent = first;
   document.getElementById("name-two").textContent = second;
@@ -378,28 +366,127 @@ document.getElementById("start-button").addEventListener("click", () => {
   displayDialogue();
 });
 
+// =====================================
+// CONNECT COMBAT TO 3D MODELS AND HUD
+// =====================================
+
+function updateGame(state) {
+  if (!state) return;
+
+  if (firstModel) {
+    firstModel.position.x = state.playerOne.x;
+    firstModel.position.y = state.playerOne.y;
+    firstModel.scale.y = state.playerOne.crouching ? 0.7 : 1;
+  }
+
+  if (secondModel) {
+    secondModel.position.x = state.playerTwo.x;
+    secondModel.position.y = state.playerTwo.y;
+    secondModel.scale.y = state.playerTwo.crouching ? 0.7 : 1;
+  }
+
+  setFighterAnimation(firstModel, state.playerOne);
+  setFighterAnimation(secondModel, state.playerTwo);
+
+  hud.update();
+
+  if (state.matchOver && !endShown) {
+    endShown = true;
+
+    const winner =
+      state.playerOne.health > 0
+        ? document.getElementById("name-one").textContent
+        : document.getElementById("name-two").textContent;
+
+    fightMessage.textContent = `${winner.toUpperCase()} WINS!`;
+    speaker.textContent = "SHADOWREALMS";
+    dialogueText.textContent = `${winner} has won the battle!`;
+    dialogueNext.textContent = "Main Menu";
+  } else if (fightMessage.textContent === "ROUND COMPLETE") {
+    fightMessage.textContent = "";
+  } else if (state.round > 1 && !state.matchOver) {
+    fightMessage.textContent = `ROUND ${state.round}`;
+  }
+}
+
+function setFighterAnimation(model, player) {
+  if (!model) return;
+
+  let state = "idle";
+
+  if (player.jumping) state = "jump";
+  else if (player.attacking) state = "attack";
+  else if (player.blocking) state = "block";
+  else if (player.crouching) state = "crouch";
+
+  animationManager.setAnimation(model, state);
+}
+
+// =====================================
+// BEGIN ACTUAL COMBAT
+// =====================================
+
+function beginBattle() {
+  battleStarted = true;
+
+  fightMessage.textContent = "FIGHT!";
+  dialogueText.textContent = "The battle begins!";
+  dialogueNext.textContent = "In Battle";
+
+  controls = new Controls(combat, updateGame);
+
+  updateGame(combat.getState());
+}
+
 dialogueNext.addEventListener("click", () => {
-  if (dialogueIndex <= dialogueLines.length) {
-    displayDialogue();
-  } else {
-    dialogueText.textContent = "Combat system coming in the next stage.";
+  if (endShown) {
+    returnToMenu();
+    return;
+  }
+
+  if (!battleStarted) {
+    if (dialogueIndex < dialogueLines.length) {
+      displayDialogue();
+    } else {
+      beginBattle();
+    }
   }
 });
 
 // =====================================
-// BACK AND EXIT BUTTONS
+// RETURN TO MENU
 // =====================================
 
-document.getElementById("back-button").addEventListener("click", () => {
+function returnToMenu() {
+  if (controls) {
+    controls.destroy();
+    controls = null;
+  }
+
+  fighterManager.clearFighters();
+  animationManager.clear();
+
+  firstModel = null;
+  secondModel = null;
+
+  battleStarted = false;
+  endShown = false;
+
+  fightMessage.textContent = "";
+
   showScreen(mainMenu);
+}
+
+document.getElementById("back-button").addEventListener("click", () => {
+  returnToMenu();
 });
 
 document.getElementById("exit-fight").addEventListener("click", () => {
-  showScreen(mainMenu);
+  returnToMenu();
 });
 
 // =====================================
-// RESIZE
+// WINDOW RESIZE
 // =====================================
 
 window.addEventListener("resize", () => {
@@ -412,10 +499,11 @@ window.addEventListener("resize", () => {
 });
 
 // =====================================
-// START THE GAME
+// LAUNCH
 // =====================================
 
 createArena();
 showScreen(mainMenu);
+animateArena();
 
-console.log("SHADOWREALMS: 3D arena and menu loaded.");
+console.log("SHADOWREALMS: Game systems connected.");
