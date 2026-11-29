@@ -318,12 +318,11 @@ function displayDialogue() {
 // =====================================
 // PREPARE THE FIGHTERS
 // =====================================
-
-function prepareFighters(first, second) {
+async function prepareFighters(first, second) {
   fighterManager.clearFighters();
   animationManager.clear();
 
-  const models = fighterManager.loadMatch(first, second);
+  const models = await fighterManager.loadMatch(first, second);
 
   firstModel = models.first;
   secondModel = models.second;
@@ -339,7 +338,6 @@ function prepareFighters(first, second) {
   hud = new HUDManager(combat);
   hud.update();
 }
-
 // =====================================
 // START A MATCH
 // =====================================
