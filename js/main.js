@@ -356,7 +356,19 @@ document.getElementById("start-button").addEventListener("click", async () => {
     controls = null;
   }
 
-  prepareFighters(first, second);
+const startButton = document.getElementById("start-button");
+
+startButton.disabled = true;
+
+try {
+  await prepareFighters(first, second);
+} catch (error) {
+  console.error("Could not prepare fighters:", error);
+  alert("The fighters could not load. Please try again.");
+  return;
+} finally {
+  startButton.disabled = false;
+}
 
   dialogueLines = createDialogue(first, second, currentMode);
   dialogueIndex = 0;
