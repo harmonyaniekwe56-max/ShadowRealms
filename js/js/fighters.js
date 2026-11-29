@@ -9,7 +9,7 @@ export const fighterRoster = [
 ];
 
 const SYRIA_MODEL =
-  "./models/sample_2026-11-29T164647.426%20(4).glb";
+  "./models/sample_2026-11-29T164647.426.glb";
 
 const fighterColors = {
   Syria: 0x75caff,
