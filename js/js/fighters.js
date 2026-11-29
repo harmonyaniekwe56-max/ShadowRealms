@@ -1,5 +1,5 @@
-
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 export const fighterRoster = [
   "Syria", "Alu", "Dravien", "Sakara",
@@ -7,6 +7,9 @@ export const fighterRoster = [
   "Dragonus", "Dragona", "Bimus", "Sujunak",
   "Sapient", "Aquafin", "Aquafina", "Lucas"
 ];
+
+const SYRIA_MODEL =
+  "./models/sample_2026-11-29T164647.426%20(4).glb";
 
 const fighterColors = {
   Syria: 0x75caff,
@@ -31,9 +34,84 @@ export class FighterManager {
   constructor(scene) {
     this.scene = scene;
     this.fighters = [];
+    this.loader = new GLTFLoader();
   }
 
-  createFighter(name, position, direction) {
+  async createFighter(name, position, direction) {
+    if (name === "Syria") {
+      try {
+        const gltf = await this.loader.loadAsync(SYRIA_MODEL);
+
+        const group = new THREE.Group();
+        const model = gltf.scene;
+
+        // Preserve the original model's skin, dress,
+        // hair, staff and embedded textures.
+        model.traverse(object => {
+          if (object.isMesh) {
+            object.castShadow = true;
+            object.receiveShadow = true;
+
+            if (object.material) {
+              const materials = Array.isArray(object.material)
+                ? object.material
+                : [object.material];
+
+              materials.forEach(material => {
+                material.needsUpdate = true;
+              });
+            }
+          }
+        });
+
+        // Measure and scale the model.
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+
+        bounds.getSize(size);
+        bounds.getCenter(center);
+
+        const targetHeight = 3.2;
+        const scale = targetHeight / size.y;
+
+        model.scale.setScalar(scale);
+
+        // Put the feet on the arena floor.
+        model.position.set(
+          -center.x * scale,
+          -bounds.min.y * scale,
+          -center.z * scale
+        );
+
+        group.add(model);
+
+        group.position.set(position.x, 0, position.z);
+        group.rotation.y = direction;
+
+        group.userData = {
+          name,
+          model,
+          gltf,
+          direction
+        };
+
+        this.scene.add(group);
+        this.fighters.push(group);
+
+        return group;
+
+      } catch (error) {
+        console.error("Syria GLB failed to load:", error);
+        console.warn("Using temporary Syria placeholder.");
+        return this.createPlaceholder(name, position, direction);
+      }
+    }
+
+    return this.createPlaceholder(name, position, direction);
+  }
+
+  createPlaceholder(name, position, direction) {
     const group = new THREE.Group();
     const color = fighterColors[name] || 0xaaaaaa;
 
@@ -48,54 +126,49 @@ export class FighterManager {
       roughness: 0.7
     });
 
-    // Temporary body model
     const body = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.55, 1.15, 6, 12),
       armour
     );
+
     body.position.y = 1.55;
     group.add(body);
 
-    // Head
     const head = new THREE.Mesh(
       new THREE.SphereGeometry(0.4, 24, 24),
       darkMaterial
     );
+
     head.position.y = 2.65;
     group.add(head);
 
-    // Shoulder armour
     for (const side of [-1, 1]) {
       const shoulder = new THREE.Mesh(
         new THREE.SphereGeometry(0.38, 16, 16),
         armour
       );
+
       shoulder.position.set(side * 0.62, 2.15, 0);
       group.add(shoulder);
-    }
 
-    // Arms
-    for (const side of [-1, 1]) {
       const arm = new THREE.Mesh(
         new THREE.CapsuleGeometry(0.16, 0.8, 4, 8),
         darkMaterial
       );
+
       arm.position.set(side * 0.68, 1.5, 0);
       arm.rotation.z = side * -0.12;
       group.add(arm);
-    }
 
-    // Legs
-    for (const side of [-1, 1]) {
       const leg = new THREE.Mesh(
         new THREE.CapsuleGeometry(0.2, 0.75, 4, 8),
         darkMaterial
       );
+
       leg.position.set(side * 0.24, 0.55, 0);
       group.add(leg);
     }
 
-    // Glowing energy marker
     const aura = new THREE.Mesh(
       new THREE.TorusGeometry(0.8, 0.035, 8, 48),
       new THREE.MeshBasicMaterial({
@@ -127,14 +200,18 @@ export class FighterManager {
   clearFighters() {
     this.fighters.forEach(fighter => {
       this.scene.remove(fighter);
+
       fighter.traverse(object => {
-        if (object.geometry) object.geometry.dispose();
+        if (object.geometry) {
+          object.geometry.dispose();
+        }
+
         if (object.material) {
-          if (Array.isArray(object.material)) {
-            object.material.forEach(material => material.dispose());
-          } else {
-            object.material.dispose();
-          }
+          const materials = Array.isArray(object.material)
+            ? object.material
+            : [object.material];
+
+          materials.forEach(material => material.dispose());
         }
       });
     });
@@ -142,20 +219,22 @@ export class FighterManager {
     this.fighters = [];
   }
 
-  loadMatch(firstName, secondName) {
+  async loadMatch(firstName, secondName) {
     this.clearFighters();
 
-    const first = this.createFighter(
-      firstName,
-      { x: -4, z: 0 },
-      Math.PI / 2
-    );
+    const [first, second] = await Promise.all([
+      this.createFighter(
+        firstName,
+        { x: -4, z: 0 },
+        Math.PI / 2
+      ),
 
-    const second = this.createFighter(
-      secondName,
-      { x: 4, z: 0 },
-      -Math.PI / 2
-    );
+      this.createFighter(
+        secondName,
+        { x: 4, z: 0 },
+        -Math.PI / 2
+      )
+    ]);
 
     return { first, second };
   }
