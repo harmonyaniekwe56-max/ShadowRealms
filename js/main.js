@@ -207,32 +207,17 @@ function animateArena(timestamp = 0) {
 
 function showScreen(screen) {
   [mainMenu, selection, fightScreen].forEach(element => {
-    if (element) element.style.display = "none";
+    if (element) {
+      element.classList.add("hidden");
+      element.style.display = "";
+    }
   });
 
-  if (screen) screen.style.display = "block";
+  if (screen) {
+    screen.classList.remove("hidden");
+    screen.style.display = "block";
+  }
 }
-
-function selectMode(mode) {
-  currentMode = mode;
-  modeLabel.textContent = mode.toUpperCase();
-  showScreen(selection);
-}
-
-document.querySelectorAll("#main-menu button").forEach(button => {
-  button.addEventListener("click", () => {
-    const mode = button.textContent.trim().toLowerCase();
-
-    const modes = {
-      story: "Story",
-      versus: "Versus",
-      arcade: "Arcade",
-      practice: "Practice"
-    };
-
-    if (modes[mode]) selectMode(modes[mode]);
-  });
-});
 
 // =====================================
 // CHARACTER DIALOGUE
