@@ -5,7 +5,7 @@ import { Controls } from "./js/controls.js";
 import { AnimationManager } from "./js/animations.js";
 import { HUDManager } from "./js/hud.js";
 import { StoryManager } from "./story.js";
-    ============================
+// =====================================
 // SHADOWREALMS - CONNECTED GAME SYSTEM
 // =====================================
 
