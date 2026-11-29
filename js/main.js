@@ -66,6 +66,30 @@ fighterOne.value = "Syria";
 fighterTwo.value = "Dravien";
 
 // =====================================
+// GAME MODE SELECTION
+// =====================================
+
+document.querySelectorAll("#main-menu button").forEach(button => {
+  button.addEventListener("click", () => {
+    const mode = button.dataset.mode;
+
+    const modes = {
+      story: "Story",
+      versus: "Versus",
+      arcade: "Arcade",
+      practice: "Practice"
+    };
+
+    if (modes[mode]) {
+      currentMode = modes[mode];
+      modeLabel.textContent = currentMode;
+      showScreen(selection);
+    }
+  });
+});
+
+
+// =====================================
 // 3D ARENA
 // =====================================
 
