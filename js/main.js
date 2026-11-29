@@ -342,7 +342,7 @@ async function prepareFighters(first, second) {
 // START A MATCH
 // =====================================
 
-document.getElementById("start-button").addEventListener("click", () => {
+document.getElementById("start-button").addEventListener("click", async () => {
   const first = fighterOne.value;
   const second = fighterTwo.value;
 
